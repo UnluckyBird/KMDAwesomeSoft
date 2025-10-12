@@ -1,0 +1,33 @@
+﻿@page "/settings"
+@using System.ComponentModel.DataAnnotations
+@inject ISnackbar Snackbar
+@inject ISettingsService SettingsService
+
+<PageTitle>Settings</PageTitle>
+
+<MudContainer Class="mt-6">
+    <MudText Typo="Typo.h3">Settings</MudText>
+    <MudCard>
+        <MudCardContent>
+            <MudTextField @bind-Value="Email" Label="Email" Required="true" RequiredError="Email is required!" Validation="@(new EmailAddressAttribute() {ErrorMessage = "The email address is invalid"})" />
+        </MudCardContent>
+        <MudCardActions>
+            <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" IconColor="Color.Secondary" Size="Size.Large" OnClick="SaveSettings" Class="ml-auto">Save</MudButton>
+        </MudCardActions>
+    </MudCard>
+</MudContainer>
+
+@code {
+    public string Email { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Email = SettingsService.GetEmail();
+    }
+
+    private void SaveSettings()
+    {
+        SettingsService.UpdateEmail(Email);
+        Snackbar.Add("Updated email", Severity.Success);
+    }
+}

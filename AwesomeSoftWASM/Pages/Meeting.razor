@@ -1,0 +1,81 @@
+@page "/meetings"
+@using AwesomeSoftWASM.Models
+@using AwesomeSoftWASM.Models.DTO
+@inject IConfiguration Config
+@inject ISettingsService SettingsService
+@inject ISnackbar Snackbar
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Meetings</PageTitle>
+
+<MudContainer Class="mt-6">
+    <MudText Typo="Typo.h3">Meetings</MudText>
+    <MudContainer Class="d-flex flex-wrap gap-4" Elevation="0">
+        <MudPaper Class="d-flex justify-content-center align-items-center" Width="256px" Height="312px">
+            <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Href="/meetings/create" />
+        </MudPaper>
+        @foreach (var meeting in meetings)
+        {
+            <MudPaper Class="p-4" Width="256px" Height="312px">
+                <MudText Class="d-flex justify-content-center" Typo="Typo.h4">
+                    @meeting.Subject
+                </MudText>
+                <MudText Typo="Typo.body1">
+                    <MudIcon Icon="@Icons.Material.TwoTone.LocationOn" Title="Location" />
+                    @meeting.MeetingRoom.Name
+                </MudText>
+                <MudText Typo="Typo.body1">
+                    <MudIcon Icon="@Icons.Material.TwoTone.AccessTime" Title="Time" />
+                    @meeting.StartTime.ToString("hh:mm dd/MM/yy") - @meeting.EndTime.ToString("hh:mm dd/MM/yy")
+                </MudText>
+                @foreach (var participant in meeting.Participants)
+                {
+                    <MudText Typo="Typo.body2">
+                        <MudIcon Icon="@Icons.Material.TwoTone.Person" Title="Person" />
+                        @participant.Email
+                    </MudText>
+                }
+            </MudPaper>
+        }
+    </MudContainer>
+</MudContainer>
+
+@code {
+    private GetMeetingDTO[] meetings = [];
+    private string? serviceEndpoint;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SettingsService.GetEmail()) == false)
+        {
+            serviceEndpoint = $"{Config.GetValue<string>("BackendUrl")}/meeting/{SettingsService.GetEmail()}";
+            await GetMeetings();
+        }
+        else
+        {
+            Snackbar.Add("You need to set your Email in Settings to show your meetings", Severity.Info, config =>
+            {
+                config.RequireInteraction = true;
+                config.ShowCloseIcon = false;
+                config.OnClick = snackbar =>
+                {
+                    Navigation.NavigateTo("settings");
+                    return Task.CompletedTask;
+                };
+            });
+        }
+    }
+
+    private async Task GetMeetings()
+    {
+        meetings = await Http.GetFromJsonAsync<GetMeetingDTO[]>(serviceEndpoint) ?? [];
+    }
+
+    private async Task DeleteItem(int id)
+    {
+        await Http.DeleteAsync($"{serviceEndpoint}/{id}");
+        await GetMeetings();
+    }
+}

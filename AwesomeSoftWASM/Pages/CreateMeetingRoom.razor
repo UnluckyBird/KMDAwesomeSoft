@@ -1,0 +1,57 @@
+﻿@page "/meetingrooms/create"
+@using AwesomeSoftWASM.Models
+@using AwesomeSoftWASM.Models.DTO
+@using System.ComponentModel.DataAnnotations
+@inject ISnackbar Snackbar
+@inject IConfiguration Config
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>New Meeting Room</PageTitle>
+<MudContainer Class="mt-6">
+    <MudText Typo="Typo.h3">Add New Meeting Room</MudText>
+    <EditForm Model="@model" OnValidSubmit="OnValidSubmit">
+        <DataAnnotationsValidator />
+        <MudItem>
+            <MudCard>
+                <MudCardContent>
+                    <MudTextField Label="Name" @bind-Value="model.Name" For="@(() => model.Name)" />
+
+                    <MudTextField Label="Capacity" Class="mt-3"
+                                    @bind-Value="model.Capacity" For="@(() => model.Capacity)" InputType="InputType.Number" />
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="ml-auto">Add Room</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+    </EditForm>
+</MudContainer>
+
+@code {
+    PostMeetingRoomDTO model = new();
+    private string? serviceEndpoint;
+
+    protected override async Task OnInitializedAsync()
+    {
+        serviceEndpoint = $"{Config.GetValue<string>("BackendUrl")}/meetingroom";
+        await Task.CompletedTask;
+    }
+
+    private async Task OnValidSubmit(EditContext context)
+    {
+        var response = await Http.PostAsJsonAsync<PostMeetingRoomDTO>(serviceEndpoint, model);
+
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add("Added new meeting room", Severity.Success);
+            Navigation.NavigateTo("/meetingrooms");
+        }
+        else 
+        {
+            Snackbar.Add($"Error adding new meeting room, status code {response.StatusCode}", Severity.Error);
+        }
+        StateHasChanged();
+    }
+}
+

@@ -1,0 +1,134 @@
+@page "/meetings/create"
+@using AwesomeSoftWASM.Models.DTO
+@inject ILogger<CreateMeeting> Logger
+@inject ISnackbar Snackbar
+@inject IConfiguration Config
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>New Meeting</PageTitle>
+
+<MudContainer Class="mt-6">
+    <MudText Typo="Typo.h3">Add New Meeting Room</MudText>
+    @if (string.IsNullOrWhiteSpace(startTime) == false && string.IsNullOrWhiteSpace(endTime) == false && availableMeetingRooms.Any() == false)
+    {
+        <MudAlert Severity="Severity.Error">No available meeting rooms for the selected time</MudAlert>
+    }
+    else
+    {
+        @if (availableMeetingRooms.FirstOrDefault(mr => mr.Id == model.MeetingRoomId)?.Capacity < participants.Count)
+        {
+            <MudAlert Severity="Severity.Warning">The amount of participants is greater than the capacity of the meeting room</MudAlert>
+        }
+    }
+
+    <EditForm Model="@model" OnValidSubmit="OnValidSubmit">
+        <DataAnnotationsValidator />
+        <MudItem>
+            <MudCard>
+                <MudCardContent>
+                    <MudTextField Label="Subject" @bind-Value="model.Subject" For="@(() => model.Subject)" />
+
+                    <MudTextField Label="Start Time" Class="mt-3"
+                                  @bind-Value="startTime" @bind-Value:after="DateChanged" InputType="InputType.DateTimeLocal" />
+                    <MudTextField Label="End Time" Class="mt-3"
+                                  @bind-Value="endTime" @bind-Value:after="DateChanged" InputType="InputType.DateTimeLocal" />
+                    <MudSelect @bind-Value="model.MeetingRoomId"
+                        Label="Meeting Room"
+                        Disabled="availableMeetingRooms.Any() == false">
+                        <MudSelectItem Value="0" Disabled="true">Meeting Room</MudSelectItem>
+                        @foreach (var meetingRoom in availableMeetingRooms)
+                        {
+                            <MudSelectItem Value="meetingRoom.Id">@meetingRoom.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudContainer Class="d-flex">
+                        <MudTextField Label="Add Participant" @bind-Value="newParticipant!.Email" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Add" aria-label="add participant" OnClick="AddParticipant" />
+                    </MudContainer>
+                    @foreach (var participant in participants)
+                    {
+                        <MudChip T="string" Icon="@Icons.Material.Filled.Person" Color="Color.Primary" Variant="Variant.Outlined" OnClose="RemoveParticipant" Value="participant.Email">@participant.Email</MudChip>
+                    }
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="ml-auto">Add Meeting</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+    </EditForm>
+</MudContainer>
+
+@code {
+    PostMeetingDTO model = new();
+
+    private List<ParticipantDTO> participants { get; set; } = [];
+    private ParticipantDTO newParticipant { get; set; } = new();
+    private IEnumerable<GetMeetingRoomDTO> availableMeetingRooms { get; set; } = [];
+    private string startTime;
+    private string endTime;
+    private string? meetingServiceEndpoint;
+    private string? availableRoomsServiceEndpoint;
+
+    protected override async Task OnInitializedAsync()
+    {
+        meetingServiceEndpoint = $"{Config.GetValue<string>("BackendUrl")}/meeting";
+        availableRoomsServiceEndpoint = $"{Config.GetValue<string>("BackendUrl")}/meetingroom/available";
+        await Task.CompletedTask;
+    }
+
+    private async Task GetAvailableMeetingRooms()
+    {
+        string availableRoomsNowServiceEndpoint = $"{availableRoomsServiceEndpoint}?startTime={startTime}&endTime={endTime}";
+        availableMeetingRooms = await Http.GetFromJsonAsync<IEnumerable<GetMeetingRoomDTO>>(availableRoomsNowServiceEndpoint) ?? [];
+    }
+
+    private async Task DateChanged()
+    {
+        if (string.IsNullOrWhiteSpace(startTime) == false && string.IsNullOrWhiteSpace(endTime) == false)
+        {
+            await GetAvailableMeetingRooms();
+        }
+    }
+
+    private void AddParticipant()
+    {
+        participants!.Add(newParticipant!);
+        newParticipant = new();
+    }
+
+    private void RemoveParticipant(MudChip<string> chip)
+    {
+        var participant = participants.First(p => p.Email == chip.Value);
+        participants!.Remove(participant);
+    }
+
+    private async Task OnValidSubmit(EditContext context)
+    {
+        model.StartTime = DateTimeOffset.Parse(startTime);
+        model.EndTime = DateTimeOffset.Parse(endTime);
+        model.Participants = participants;
+
+        if (model.EndTime < model.EndTime)
+        {
+            return;
+        }
+        if (availableMeetingRooms.Any() == false)
+        {
+            return;
+        }
+
+        var response = await Http.PostAsJsonAsync<PostMeetingDTO>(meetingServiceEndpoint, model);
+
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add("Added new meeting", Severity.Success);
+            Navigation.NavigateTo("/meetings");
+        }
+        else
+        {
+            Snackbar.Add($"Error adding new meeting, status code {response.StatusCode}", Severity.Error);
+        }
+        StateHasChanged();
+    }
+}

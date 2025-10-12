@@ -1,0 +1,51 @@
+﻿@page "/meetingrooms"
+@using AwesomeSoftWASM.Models
+@using AwesomeSoftWASM.Models.DTO
+@inject IConfiguration Config
+@inject HttpClient Http
+
+<PageTitle>Meeting Rooms</PageTitle>
+
+<MudContainer Class="mt-6">
+    <MudText Typo="Typo.h3">Meeting rooms</MudText>
+    <MudContainer Class="d-flex flex-wrap gap-4" Elevation="0">
+        <MudPaper Class="d-flex justify-content-center align-items-center" Width="256px" Height="312px">
+            <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Href="/meetingrooms/create" />
+        </MudPaper>
+        @foreach (var meetingRoom in meetingRooms)
+        {
+            <MudPaper Class="p-4" Width="256px" Height="312px">
+                <MudText Class="d-flex justify-content-center" Typo="Typo.h4">
+                    @meetingRoom.Name
+                </MudText>
+                <MudText Typo="Typo.body1">
+                    Capacity: @meetingRoom.Capacity
+                </MudText>
+            </MudPaper>
+        }
+    </MudContainer>
+</MudContainer>
+
+@code {
+    private GetMeetingRoomDTO[] meetingRooms = [];
+    private string? serviceEndpoint;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        serviceEndpoint = $"{Config.GetValue<string>("BackendUrl")}/meetingroom";
+        await GetMeetingsRooms();
+    }
+
+    private async Task GetMeetingsRooms()
+    {
+        meetingRooms = await Http.GetFromJsonAsync<GetMeetingRoomDTO[]>(serviceEndpoint) ?? [];
+    }
+
+    private async Task DeleteItem(int id)
+    {
+        await Http.DeleteAsync($"{serviceEndpoint}/{id}");
+        await GetMeetingsRooms();
+    }
+}
+
