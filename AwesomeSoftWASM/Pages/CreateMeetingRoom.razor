@@ -40,7 +40,7 @@
 
     private async Task OnValidSubmit(EditContext context)
     {
-        var response = await Http.PostAsJsonAsync<PostMeetingRoomDTO>(serviceEndpoint, model);
+        HttpResponseMessage response = await Http.PostAsJsonAsync<PostMeetingRoomDTO>(serviceEndpoint, model);
 
         if (response.IsSuccessStatusCode)
         {

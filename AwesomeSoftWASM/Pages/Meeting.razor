@@ -15,7 +15,7 @@
         <MudPaper Class="d-flex justify-content-center align-items-center" Width="256px" Height="312px">
             <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Href="/meetings/create" />
         </MudPaper>
-        @foreach (var meeting in meetings)
+        @foreach (GetMeetingDTO meeting in meetings)
         {
             <MudPaper Class="p-4" Width="256px" Height="312px">
                 <MudText Class="d-flex justify-content-center" Typo="Typo.h4">
@@ -29,7 +29,7 @@
                     <MudIcon Icon="@Icons.Material.TwoTone.AccessTime" Title="Time" />
                     @meeting.StartTime.ToString("hh:mm dd/MM/yy") - @meeting.EndTime.ToString("hh:mm dd/MM/yy")
                 </MudText>
-                @foreach (var participant in meeting.Participants)
+                @foreach (ParticipantDTO participant in meeting.Participants)
                 {
                     <MudText Typo="Typo.body2">
                         <MudIcon Icon="@Icons.Material.TwoTone.Person" Title="Person" />

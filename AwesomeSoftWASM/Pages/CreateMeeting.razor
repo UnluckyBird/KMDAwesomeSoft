@@ -37,7 +37,7 @@
                         Label="Meeting Room"
                         Disabled="availableMeetingRooms.Any() == false">
                         <MudSelectItem Value="0" Disabled="true">Meeting Room</MudSelectItem>
-                        @foreach (var meetingRoom in availableMeetingRooms)
+                        @foreach (GetMeetingRoomDTO meetingRoom in availableMeetingRooms)
                         {
                             <MudSelectItem Value="meetingRoom.Id">@meetingRoom.Name</MudSelectItem>
                         }
@@ -46,7 +46,7 @@
                         <MudTextField Label="Add Participant" @bind-Value="newParticipant!.Email" />
                         <MudIconButton Icon="@Icons.Material.Filled.Add" aria-label="add participant" OnClick="AddParticipant" />
                     </MudContainer>
-                    @foreach (var participant in participants)
+                    @foreach (ParticipantDTO participant in participants)
                     {
                         <MudChip T="string" Icon="@Icons.Material.Filled.Person" Color="Color.Primary" Variant="Variant.Outlined" OnClose="RemoveParticipant" Value="participant.Email">@participant.Email</MudChip>
                     }
@@ -99,7 +99,7 @@
 
     private void RemoveParticipant(MudChip<string> chip)
     {
-        var participant = participants.First(p => p.Email == chip.Value);
+        ParticipantDTO participant = participants.First(p => p.Email == chip.Value);
         participants!.Remove(participant);
     }
 
@@ -109,7 +109,7 @@
         model.EndTime = DateTimeOffset.Parse(endTime);
         model.Participants = participants;
 
-        if (model.EndTime < model.EndTime)
+        if (model.EndTime < model.StartTime)
         {
             return;
         }
@@ -118,7 +118,7 @@
             return;
         }
 
-        var response = await Http.PostAsJsonAsync<PostMeetingDTO>(meetingServiceEndpoint, model);
+        HttpResponseMessage response = await Http.PostAsJsonAsync<PostMeetingDTO>(meetingServiceEndpoint, model);
 
         if (response.IsSuccessStatusCode)
         {

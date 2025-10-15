@@ -1,4 +1,6 @@
 ﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.SignalR.Client
+@inject ISnackbar Snackbar
 
 <MudThemeProvider IsDarkMode="true" />
 <MudPopoverProvider />
@@ -22,7 +24,20 @@
 </MudLayout>
 
 @code {
+    [Inject] HubConnection _hubConnection { get; set; }
     bool _drawerOpen = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _hubConnection.On<DateTimeOffset>("ReceiveNotification", (meetingTime) =>
+        {
+            string meetingMsg = $"You have been invited to a new meeting on {meetingTime.ToLocalTime().DateTime.ToShortDateString()}";
+            Snackbar.Add(meetingMsg, Severity.Info);
+            InvokeAsync(StateHasChanged);
+        });
+
+        await _hubConnection.StartAsync();
+    }
 
     void DrawerToggle()
     {

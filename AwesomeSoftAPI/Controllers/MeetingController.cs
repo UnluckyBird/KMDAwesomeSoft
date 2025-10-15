@@ -1,8 +1,11 @@
 using AwesomeSoftAPI.Data;
+using AwesomeSoftAPI.Hubs;
 using AwesomeSoftAPI.Mappers;
 using AwesomeSoftAPI.Models.DB;
 using AwesomeSoftAPI.Models.DTO;
+using AwesomeSoftAPI.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace AwesomeSoftAPI.Controllers
@@ -13,11 +16,15 @@ namespace AwesomeSoftAPI.Controllers
     {
         private readonly ILogger<MeetingController> _logger;
         private readonly ApplicationDbContext _db;
+        private readonly IHubContext<NotificationHub> _hubContext;
+        private readonly IConnectionNameService _connectionNameService;
 
-        public MeetingController(ILogger<MeetingController> logger, ApplicationDbContext db)
+        public MeetingController(ILogger<MeetingController> logger, ApplicationDbContext db, IHubContext<NotificationHub> hubContext, IConnectionNameService connectionNameService)
         {
             _logger = logger;
             _db = db;
+            _hubContext = hubContext;
+            _connectionNameService = connectionNameService;
         }
 
         [HttpGet]
@@ -51,6 +58,9 @@ namespace AwesomeSoftAPI.Controllers
             Meeting newMeeting = meeting.FromDTO();
             meetingRoom.Meetings.Add(newMeeting);
             await _db.SaveChangesAsync();
+
+            IEnumerable<string> participantConnectionIds = _connectionNameService.GetConnectionIdsFromNames(meeting.Participants.Select(p => p.Email));
+            await _hubContext.Clients.Clients(participantConnectionIds).SendAsync("ReceiveNotification", meeting.StartTime);
 
             return CreatedAtAction(nameof(Get), new { id = newMeeting.Id }, newMeeting.ToDTO());
         }

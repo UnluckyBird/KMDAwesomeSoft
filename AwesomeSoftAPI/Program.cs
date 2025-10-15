@@ -1,12 +1,14 @@
 using AwesomeSoftAPI.Data;
+using AwesomeSoftAPI.Hubs;
 using AwesomeSoftAPI.Services;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddTransient<IRoomAvailabilityService, RoomAvailabilityService>();
+builder.Services.AddSingleton<IConnectionNameService, ConnectionNameService>();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -22,9 +24,9 @@ else
         options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 }
 
-var app = builder.Build();
+builder.Services.AddSignalR();
 
-string fgsdigo = DateTimeOffset.UtcNow.ToString();
+WebApplication app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -45,12 +47,12 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-using (var scope = app.Services.CreateScope())
+using (IServiceScope scope = app.Services.CreateScope())
 {
-    var services = scope.ServiceProvider;
+    IServiceProvider services = scope.ServiceProvider;
 
-    var context = services.GetRequiredService<ApplicationDbContext>();
-    context.Database.EnsureCreated();
+    ApplicationDbContext db = services.GetRequiredService<ApplicationDbContext>();
+    db.Database.EnsureCreated();
 }
 
 app.UseHttpsRedirection();
@@ -58,5 +60,7 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHub<NotificationHub>("/notificationhub");
 
 app.Run();

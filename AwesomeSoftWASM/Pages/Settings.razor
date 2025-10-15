@@ -1,5 +1,6 @@
 ﻿@page "/settings"
 @using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.SignalR.Client
 @inject ISnackbar Snackbar
 @inject ISettingsService SettingsService
 
@@ -18,16 +19,20 @@
 </MudContainer>
 
 @code {
+    [Inject] HubConnection _hubConnection { get; set; }
     public string Email { get; set; }
+    private string oldName;
 
     protected override async Task OnInitializedAsync()
     {
         Email = SettingsService.GetEmail();
+        oldName = Email;
     }
 
     private void SaveSettings()
     {
         SettingsService.UpdateEmail(Email);
+        _hubConnection.SendAsync("UpdateName", Email, oldName);
         Snackbar.Add("Updated email", Severity.Success);
     }
 }

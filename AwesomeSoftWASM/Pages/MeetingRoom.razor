@@ -12,7 +12,7 @@
         <MudPaper Class="d-flex justify-content-center align-items-center" Width="256px" Height="312px">
             <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Href="/meetingrooms/create" />
         </MudPaper>
-        @foreach (var meetingRoom in meetingRooms)
+        @foreach (GetMeetingRoomDTO meetingRoom in meetingRooms)
         {
             <MudPaper Class="p-4" Width="256px" Height="312px">
                 <MudText Class="d-flex justify-content-center" Typo="Typo.h4">
